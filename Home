@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Ai Nhanh Hơn - Chú Vịt Con</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Layout: bầu trời + mặt ao, lưới 8 hộp quà, câu hỏi phủ toàn màn hình */
+:root{--sky:#bfe9ff;--pond:#4db6e2;--ink:#17375e;--sun:#ffd23f;--card:#fff;--ok:#2e9e4f}
+body{background:linear-gradient(var(--sky) 62%,var(--pond) 62%) fixed;color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;min-height:100vh;text-align:center}
+main{max-width:900px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(32px,7vw,60px);margin:0;line-height:1.2;font-weight:800}
+p{font-size:20px;margin:4px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 16px;margin:28px 0}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
+.gift{background:none;padding:0;position:relative;aspect-ratio:1;container-type:inline-size;transition:transform .15s}
+.gift:hover{transform:scale(1.07) rotate(-3deg)}
+.gift i{position:absolute;display:block;border-radius:8px;background:linear-gradient(90deg,transparent 42%,var(--r) 42% 58%,transparent 58%),var(--c)}
+.gift .box{inset:34% 8% 0}
+.gift .lid{inset:20% 2% 62%;box-shadow:0 5px 0 #0002}
+.gift .bow{position:absolute;top:0;left:0;right:0;font-size:24cqw;line-height:1}
+.gift b{position:absolute;left:50%;bottom:12%;translate:-50%;width:34cqw;height:34cqw;border-radius:50%;background:#fff;font-size:24cqw;line-height:36cqw}
+.gift.done{cursor:default;transform:none}
+.gift.done .lid{translate:-8% -70%;rotate:-14deg}
+.gift.done .bow{font-size:40cqw}
+.gift.shake{animation:s .5s}
+@keyframes s{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.pill{background:var(--card);border-radius:99px;padding:8px 22px;font-size:20px;font-weight:700;box-shadow:0 4px 0 #0002;margin:4px}
+.over{position:fixed;inset:0;background:#17375ecc;display:grid;place-items:center;padding:16px;overflow:auto;z-index:2}
+.panel{background:var(--card);border-radius:28px;padding:24px 18px;width:min(760px,100%);box-sizing:border-box}
+h2{font-size:clamp(26px,5vw,42px);margin:0 0 20px;line-height:1.25}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.ans{background:#fff3c4;border-radius:22px;padding:14px;font-size:26px;font-weight:700;box-shadow:0 6px 0 #e0b52c}
+.ans span{display:block;font-size:64px;line-height:1.3}
+.ans .dot{width:72px;height:72px;border-radius:50%;margin:6px auto}
+.face{font-size:clamp(110px,30vw,200px);line-height:1.2;animation:pop .6s}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}}
+.fall{position:fixed;top:-40px;font-size:30px;z-index:3;pointer-events:none;animation:f 2.4s linear forwards}
+@keyframes f{to{transform:translateY(110vh) rotate(360deg)}}
+.author{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:4;background:var(--card);border-radius:14px;padding:4px 12px;font-size:14px;font-weight:700;line-height:1.35;text-align:right;pointer-events:none}
+main{padding-bottom:72px}
+.big{font-size:32px;padding:14px 40px;background:var(--sun)}
+#novoice{background:#fff3c4;border-radius:12px;padding:8px 12px;font-size:16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fall{display:none}}
+</style>
+<main>
+<h1>🦆 Ai nhanh hơn? 🦆</h1>
+<p>Bài thơ “Chú vịt con” của Nguyễn Lãm Thắng. Bé hãy chọn một hộp quà!</p>
+<div class="pill" id="score" style="display:inline-block"></div>
+<div class="grid" id="grid"></div>
+<button class="pill" id="again">🔄 Chơi lại</button>
+<button class="pill" id="hear">🔊 Nghe hướng dẫn</button>
+<button class="pill" id="full">⛶ Toàn màn hình</button>
+<p id="novoice" hidden>Máy này chưa có giọng đọc tiếng Việt. Cô hãy mở bằng Microsoft Edge (có mạng), hoặc tự đọc câu hỏi cho bé.</p>
+</main>
+<div class="author">Nguyễn Thị Hồng Lĩnh<br>Trường Mầm non Sơn Ca</div>
+<div class="over" id="over" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<script>
+const dot=c=>`<span class="dot" style="background:${c}"></span>`, em=e=>`<span>${e}</span>`;
+// Đáp án ĐÚNG luôn đứng đầu mỗi câu; khi chơi sẽ được trộn ngẫu nhiên.
+const Q=[
+["Lông chú vịt con có màu gì?",[[dot('#ffd21f'),"Màu vàng"],[dot('#222'),"Màu đen"],[dot('#e5352b'),"Màu đỏ"]]],
+["Đôi chân vịt con có màu gì?",[[dot('#ff8fbc'),"Màu hồng"],[dot('#2f7de1'),"Màu xanh"],[dot('#8a5a33'),"Màu nâu"]]],
+["Chiếc mỏ vịt con có màu gì?",[[dot('#ffd21f'),"Màu vàng"],[dot('#8e4bd0'),"Màu tím"],[dot('#35a853'),"Màu xanh lá"]]],
+["Chú vịt con trông giống cái gì?",[[em('☁️'),"Cục bông"],[em('🪨'),"Hòn đá"],[em('🧱'),"Viên gạch"]]],
+["Vịt con quẩn theo chân ai?",[[em('🦆'),"Vịt mẹ"],[em('🐔'),"Gà mẹ"],[em('🐱'),"Mèo con"]]],
+["Vịt con đớp gì dưới ao?",[[em('🌿'),"Bèo"],[em('🍬'),"Kẹo"],[em('🍎'),"Quả táo"]]],
+["Dưới ao, vịt con tập làm gì?",[[em('🏊'),"Bơi, lặn"],[em('🚲'),"Đi xe đạp"],[em('🪁'),"Thả diều"]]],
+["Khi tập bơi, vịt con có cần phao không?",[[em('🙅'),"Không cần"],[em('🛟'),"Có cần"]]]
+];
+const C=[['#ff5d5d','#ffe066'],['#8e5bd9','#7ee0c3'],['#2fae66','#ff9fc4'],['#ff8c2b','#fff'],['#2f7de1','#ffd23f'],['#e8489a','#9be7ff'],['#12a5a5','#ffb02e'],['#f2b705','#e5352b']];
+const $=id=>document.getElementById(id), over=$('over'), panel=$('panel');
+let done=0, ac, timer;
+const INTRO='Bé hãy chọn hộp quà mà mình thích nhé!';
+const synth=window.speechSynthesis;
+synth?.getVoices();
+function hush(){synth?.cancel()}
+function say(...lines){
+  if(!synth){$('novoice').hidden=false;return}
+  hush();
+  const all=synth.getVoices(), vi=all.filter(v=>/^vi([-_]|$)/i.test(v.lang));
+  const voice=vi.find(v=>/natural|hoaimy/i.test(v.name))||vi[0];
+  $('novoice').hidden=!(all.length&&!voice);
+  if(all.length&&!voice)return;
+  lines.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';if(voice)u.voice=voice;u.rate=.85;u.pitch=1.1;synth.speak(u)});
+}
+function welcome(){
+  panel.innerHTML='<div class="face">🦆</div><h2>Ai nhanh hơn?</h2><button class="pill big">▶ Bắt đầu</button>';
+  panel.lastElementChild.onclick=()=>{over.hidden=true;audio();say('Chào mừng các bé đến với trò chơi Ai nhanh hơn.',INTRO)};
+  over.hidden=false;
+}
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}
+function note(f,t,d=.18){const a=audio(),o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d)}
+function clap(){const a=audio();for(let i=0;i<110;i++){const n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*.04,a.sampleRate),x=b.getChannelData(0);for(let j=0;j<x.length;j++)x[j]=(Math.random()*2-1)*Math.pow(1-j/x.length,4);const f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=900+Math.random()*1400;g.gain.value=.5;n.buffer=b;n.connect(f).connect(g).connect(a.destination);n.start(a.currentTime+Math.random()*2)}}
+function cheer(){try{clap();[523,659,784,1047,784,1047].forEach((f,i)=>note(f,i*.16,.3))}catch(e){}}
+function rain(){for(let i=0;i<30;i++){const s=document.createElement('div');s.className='fall';s.textContent=['⭐','🎉','🌸','🎈'][i%4];s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()+'s';document.body.append(s);setTimeout(()=>s.remove(),3600)}}
+function score(){$('score').textContent=`⭐ Đã mở ${done}/${Q.length} hộp quà`}
+function ask(i,box){
+  const [q,a]=Q[i], list=a.map((v,k)=>({v,ok:k===0})).sort(()=>Math.random()-.5);
+  panel.innerHTML=`<h2>${q}</h2><div class="answers"></div><p></p><button class="pill">🔊 Nghe lại</button> <button class="pill">Đóng hộp</button>`;
+  panel.lastElementChild.onclick=()=>{hush();over.hidden=true};
+  const read=()=>say(q,'Bé chọn: '+list.map(o=>o.v[1]).join('. Hay là: ')+'?');
+  panel.lastElementChild.previousElementSibling.onclick=read;
+  list.forEach(o=>{const b=document.createElement('button');b.className='ans';b.innerHTML=o.v[0]+o.v[1];b.onclick=()=>o.ok?right(box):wrong(box);panel.children[1].append(b)});
+  over.hidden=false;
+  read();
+}
+function right(box){
+  done++;score();box.classList.add('done');box.querySelector('.bow').textContent='😊';box.disabled=true;
+  panel.innerHTML=`<div class="face">😄</div><h2>Đúng rồi! Bé giỏi quá! 👏</h2><button class="pill">${done===Q.length?'Nhận phần thưởng 🏆':'Chọn hộp tiếp theo'}</button>`;
+  panel.lastElementChild.onclick=()=>{if(done<Q.length){over.hidden=true;say(INTRO);return}
+    panel.innerHTML='<div class="face">🏆</div><h2>Cả lớp đã mở hết hộp quà!</h2><button class="pill">Đóng</button>';panel.lastElementChild.onclick=()=>over.hidden=true;cheer();rain();say('Hoan hô! Cả lớp đã mở hết hộp quà!')};
+  cheer();rain();say('Đúng rồi! Bé giỏi quá!');
+}
+function wrong(box){
+  try{note(330,0,.25);note(262,.22,.4)}catch(e){}
+  panel.innerHTML='<div class="face">🎁</div><h2>Chưa đúng rồi. Mình thử lại lần sau nhé!</h2>';
+  timer=setTimeout(()=>{over.hidden=true;box.classList.add('shake');setTimeout(()=>box.classList.remove('shake'),600)},3500);
+  say('Chưa đúng rồi. Mình thử lại lần sau nhé!');
+}
+function start(){
+  clearTimeout(timer);done=0;score();over.hidden=true;$('grid').innerHTML='';
+  Q.forEach((_,i)=>{const b=document.createElement('button');b.className='gift';b.setAttribute('aria-label','Hộp quà số '+(i+1));b.style.setProperty('--c',C[i][0]);b.style.setProperty('--r',C[i][1]);b.innerHTML=`<span class="bow">🎀</span><i class="lid"></i><i class="box"></i><b>${i+1}</b>`;b.onclick=()=>ask(i,b);$('grid').append(b)});
+}
+$('again').onclick=()=>{hush();start();welcome()};
+$('hear').onclick=()=>say(INTRO);
+$('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{})};
+start();welcome();
+</script>
